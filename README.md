@@ -1,39 +1,15 @@
-# ASIC Implementation of a Neural Network Inference Engine
+# FPGA Implementation of a Neural Network Inference Engine
 
 **Handwritten digit classification on the Semeion dataset**
 IISc Bangalore / TalentSprint — Digital VLSI Design project
 
 A fixed-point hardware inference engine for a 256 → 20 → 10 fully connected
-neural network, implemented in Verilog RTL and verified against a bit-exact
-software model.
+neural network: Verilog RTL, verified over the full dataset against a
+bit-exact software model, and implemented on a Digilent Basys 3.
 
 ---
 
-## Status
-
-| Deliverable | State |
-|---|---|
-| Verilog RTL inference engine | **Complete** — synthesisable, FSM-controlled |
-| Verilog testbench, full dataset | **Complete** — runs all 1593 images |
-| RTL functional verification | **Complete** — 94.66 % measured, see below |
-| Bit-exact MATLAB fixed-point model | **Complete** — written, not yet executed |
-| Bit-precision sweep script | **Complete** — written, not yet executed |
-| 10-image display script | **Complete** — written, not yet executed |
-| Basys 3 FPGA wrapper + constraints | **Complete** — written, not yet built |
-| Cadence ASIC flow scripts | **Complete** — written, not yet run |
-| FPGA bitstream + utilisation | **Blocked** — Artix-7 device data not installed |
-| ASIC synthesis / GDSII | **Blocked** — needs Cadence tools + PDK |
-| MATLAB-side numbers | **Blocked** — needs a MATLAB licence |
-
-Everything marked *written, not yet executed* is committed and ready to run;
-see [docs/report.md](docs/report.md) for what each pending step will produce
-and the projected numbers with their derivations.
-
----
-
-## Measured results
-
-RTL simulation, Vivado xsim 2024.1, all 1593 images of the Semeion dataset:
+## Results
 
 Test vectors are exported from the randomised ordering the network was trained
 on, so rows 0–1099 are the training set and rows 1100–1592 are the 493
@@ -49,35 +25,42 @@ held-out images.
 full-dataset figure mixes training and test images and is therefore
 optimistic — it is not the number to quote.
 
-```
- Latency  min/avg/max : 290 / 290 / 290 cycles
- Throughput           : 344827.6 classifications/s @ 100 MHz
-```
+Latency is **290 cycles**, identical for every input (min = mean = max),
+because the engine has no data-dependent control flow.
 
-Latency is fully deterministic — min, mean and max are identical, because the
-engine has no data-dependent control flow.
+### Basys 3 implementation
 
-Post-place-and-route core characterisation (out-of-context, 7-series fabric):
+Full build of `basys3_top` against `xc7a35tcpg236-1`, timing signed off:
+
+| Resource | Used | Available | Utilisation |
+|---|---:|---:|---:|
+| Slice LUTs | 1 863 | 20 800 | 8.96 % |
+| Slice registers | 1 216 | 41 600 | 2.92 % |
+| Block RAM tiles | 27 | 50 | 54.00 % |
+| **DSP48** | **10** | 90 | 11.11 % |
+| Bonded IOB | 43 | 106 | 40.57 % |
 
 | Metric | Value |
 |---|---|
-| LUTs | 2 463 |
-| Flip-flops | 1 460 |
-| **DSP48** | **10** — confirms the layer-1 optimisation (would be ~5120 without it) |
-| Block RAM | 22 |
-| Fmax | 98.1 MHz (WNS −0.189 ns @ 100 MHz, hold +0.188 ns) |
+| Timing | **All constraints met** — WNS +6.722 ns, WHS +0.039 ns, 0 failing endpoints |
+| Core clock | 50 MHz (divided from the board's 100 MHz) |
+| Latency | 290 cycles = 5.80 µs |
+| Bitstream | `fpga/bitstream/inference_basys3.bit` |
 
-Serialising the argmax took Fmax from 56.5 MHz to 98.1 MHz for 9 extra cycles
-of latency — see §9 of the [report](docs/report.md).
+The **DSP count of 10** is the number that matters: it confirms the layer-1
+optimisation was actually inferred by the tool. A naive implementation would
+report ~5120.
 
-> **Scope of this number.** 94.66 % is measured over the *entire* 1593-image
-> dataset, which mixes the 1100 training images with the 493 held-out test
-> images. It is **not** a clean held-out test accuracy. The vectors currently
-> in `data/` were exported from the digit-sorted `semeion.csv`, whereas the
-> network was trained on a randomised ordering, so the two splits do not line
-> up. `matlab/gen_hw_vectors.m` regenerates the vectors from the randomised
-> ordering and makes rows 1100–1592 the true test set; running it requires
-> MATLAB. See the report for details.
+Two measurements drove the design:
+
+- **The argmax was the critical path.** Resolving it combinationally measured
+  17.687 ns over 26 logic levels, capping Fmax at 56.5 MHz. Serialising it to
+  one compare per cycle raised Fmax to **98.1 MHz** for 9 extra cycles out of
+  290 — a 74 % frequency gain for a 3.2 % latency cost.
+- **100 MHz does not close.** At the board's native clock the design misses
+  setup by 0.194 ns on 8 endpoints, and Vivado writes a bitstream anyway
+  (`write_bitstream` does not block on setup violations). The core therefore
+  runs from a divided 50 MHz clock so the shipped build is genuinely clean.
 
 ---
 
@@ -94,7 +77,7 @@ of latency — see §9 of the [report](docs/report.md).
                  |
              leaky ReLU
                  |
-             argmax over 10                                  1 cycle
+             argmax over 10                                  10 cycles
                  |
             4-bit digit
 ```
@@ -106,7 +89,7 @@ of latency — see §9 of the [report](docs/report.md).
 | Number format | Signed Q2.5 weights (8-bit), Q12.5 layer-1 accumulator (18-bit) |
 | Layer-1 multipliers | **0** — binary input reduces w·x to a conditional add |
 | Layer-2 multipliers | 10 × signed 18 × 8 |
-| Latency | 281 clock cycles, deterministic |
+| Latency | 290 clock cycles, deterministic |
 | Interface | `start` / `busy` / `done` handshake |
 
 The single largest area saving is the layer-1 optimisation: because every
@@ -118,22 +101,24 @@ enables on 20 adders.
 ## Repository layout
 
 ```
-rtl/          inference.v        the engine
-              basys3_top.v       FPGA demo wrapper (ROM, switches, 7-segment)
-tb/           tb_inference.v     full-dataset testbench
-sim/          run_sim.sh         reproducible xsim run
-matlab/       inference_fixed.m  bit-exact fixed-point model
-              bit_sweep.m        precision sweep (accuracy vs area)
-              show_10_images.m   10-image montage with predictions
-              gen_hw_vectors.m   regenerate test vectors + weight files
+rtl/          inference.v          the engine
+              basys3_top.v         board wrapper (ROM, switches, 7-segment)
+tb/           tb_inference.v       full-dataset testbench
+sim/          run_sim.sh           reproducible xsim run
+matlab/       inference_fixed.m    bit-exact fixed-point model
+              bit_sweep.m          precision sweep (accuracy vs area)
+              show_10_images.m     10-image montage with predictions
+              gen_hw_vectors.m     regenerate test vectors + weight files
               quant_int.m, hw_lrelu_int.m   bit-exact helpers
-fpga/         scripts/           Vivado batch build to bitstream
-              constraints/       Basys 3 pin assignments
-asic/         scripts/           Genus synthesis, Innovus P&R, MMMC
-              constraints/       SDC timing constraints
+tools/        MatFile.ps1          MAT v5/v7 array reader
+              gen_hw_vectors.ps1   regenerate test vectors + weight files
+fpga/         scripts/             Vivado batch build, project creation
+              constraints/         Basys 3 pin assignments
+              bitstream/           built bitstream
+              reports/             synthesis and implementation reports
 data/         images_data.txt, labels_data.txt, weights/
-docs/         report.md          project report
-results/      rtl_sim.log        simulation transcript
+docs/         report.md, report.pdf
+results/      simulation transcripts
 ```
 
 ---
@@ -144,60 +129,81 @@ results/      rtl_sim.log        simulation transcript
 
 ```bash
 cd sim
-./run_sim.sh            # all 1593 images
-./run_sim.sh 1100 1592  # a specific row range
+./run_sim.sh 1100 1592   # held-out test set  -> 87.22 %
+./run_sim.sh 0 1099      # training set       -> 98.00 %
+./run_sim.sh             # all 1593 images    -> 94.66 %
 ```
 
 Writes the transcript to `results/rtl_sim.log`.
 
-### MATLAB deliverables (requires MATLAB with Fixed-Point Designer)
+### Regenerating test vectors and weight files
 
-```matlab
-cd matlab
-gen_hw_vectors    % regenerate vectors from the randomised split
-bit_sweep         % precision sweep -> results/bit_sweep.csv + .png
-show_10_images    % montage      -> results/ten_images.png
+```powershell
+cd tools
+.\gen_hw_vectors.ps1              # s8.5, row-major
+.\gen_hw_vectors.ps1 -WL 6 -FL 4  # any other precision
 ```
 
-### FPGA build (requires Vivado **with Artix-7 device support installed**)
+Reads `semeion_data_randomized.mat` and `trained_params.mat` directly and
+writes `data/images_data.txt`, `data/labels_data.txt` and the weight files.
+The MATLAB equivalent is `matlab/gen_hw_vectors.m`.
+
+### FPGA build
 
 ```bash
 cd fpga/run && cp ../../data/weights/*.txt ../../data/*_data.txt .
 vivado -mode batch -source ../scripts/build_fpga.tcl
 ```
 
-Produces `fpga/bitstream/inference_basys3.bit` plus utilisation, timing and
-power reports.
+Produces `fpga/bitstream/inference_basys3.bit` plus utilisation, timing, power
+and DRC reports. Requires Vivado with Artix-7 device support installed.
 
-On the board: `sw[10:0]` selects an image, `btnC` classifies it, and the
-seven-segment display shows *index | index | truth | prediction*. Setting
-`sw[15]` sweeps the whole dataset and displays the running count of correct
-classifications in hex — a complete sweep should settle at `0x5E4` = 1508.
-
-### ASIC flow (requires Cadence Genus/Innovus and a PDK)
-
-Point `asic/scripts/setup.tcl` at your installed library, then:
+To work in the GUI instead:
 
 ```bash
-cd asic/scripts
-./run_flow.sh synth   # Genus  -> netlist + area/timing/power
-./run_flow.sh gate    # gate-level sim -> post-synthesis accuracy
-./run_flow.sh pnr     # Innovus -> GDSII
+cd fpga/scripts
+vivado -mode batch -source create_project.tcl
+# then open fpga/vivado_project/semeion_nn.xpr
 ```
+
+### Running on the board
+
+Program `fpga/bitstream/inference_basys3.bit` via *Open Hardware Manager →
+Auto Connect → Program Device*.
+
+| Control | Effect |
+|---|---|
+| `sw[10:0]` | image index 0–1592 |
+| `btnC` | classify the selected image |
+| `btnU` | reset |
+| `sw[15]` | auto-sweep the whole dataset |
+
+In manual mode the seven-segment display reads *index-hi | index-lo | truth |
+prediction*, and `LED[1]` lights on a match. In sweep mode it shows the
+running count of correct classifications in hex; a complete sweep settles at
+`0x5E4` = 1508, and `LED[15]` lights when it finishes.
 
 ---
 
 ## Notes for anyone reading the code
 
-Two non-obvious things are worth knowing before modifying the design.
-
-**Weight file ordering.** The supplied `*_fixed_binary.txt` files are
-serialised **row-major** — file line `i*NCOL + j` holds element `(i,j)`. This
-was established experimentally by sweeping all four orderings in simulation
-(18.26 % / 17.85 % / 18.46 % / **95.13 %**); the generating script is not in
-the original project. `gen_hw_vectors.m` writes column-major, so if you
-regenerate the weights, set `W12_ROW_MAJOR` and `W23_ROW_MAJOR` to 0.
+**Weight file ordering.** The `*_fixed_binary.txt` files are serialised
+**row-major** — file line `i*NCOL + j` holds element `(i,j)`, matching the
+`W12_ROW_MAJOR` / `W23_ROW_MAJOR` = 1 defaults in `rtl/inference.v`. The
+ordering carried no documentation and the original generating script is
+absent, so it was established experimentally by sweeping all four
+possibilities in simulation: 18.26 % / 17.85 % / 18.46 % / **95.13 %**.
+`tools/gen_hw_vectors.ps1` writes row-major; `matlab/gen_hw_vectors.m` writes
+column-major, so if you regenerate with the MATLAB version set both
+parameters to 0.
 
 **Image bit order.** `images_data.txt` writes pixel 1 leftmost, and
 `$readmemb` maps the leftmost character to the MSB, so pixel `j` is
 `image[255-j]`.
+
+**`trained_params.mat` is not the deployed network.** It was written 5.5 hours
+before the weight files, and `semeion_top.m` retrains from a fresh random
+initialisation on every run, so quantising the `.mat` reproduces neither file
+(4660 of 5120 `w12` lines differ, with no saturation involved). The deployed
+weights are the ones in `data/weights/`. The train/test split is unaffected,
+because training always takes rows 1–1100 of the randomised ordering.

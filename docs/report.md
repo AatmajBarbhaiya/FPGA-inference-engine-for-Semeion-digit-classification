@@ -181,9 +181,9 @@ netlist.
 
 ## 6. Functional results
 
-**Source:** Vivado xsim 2024.1, behavioural RTL simulation over all 1593
-images. Reproduce with `cd sim && ./run_sim.sh`. Transcript:
-`results/rtl_sim.log`.
+**Source:** Vivado xsim 2024.1, behavioural RTL simulation. Each split is a
+separate run over its own row range; see Appendix B. Transcripts:
+`results/rtl_sim.log`, `results/rtl_sim_testset.log`.
 
 ### 6.1 Accuracy
 
@@ -366,9 +366,10 @@ ordering regardless of which run produced the weights.
 
 ```bash
 cd sim
-./run_sim.sh                 # all 1593 images
-./run_sim.sh 1100 1592       # a specific row range
+./run_sim.sh 1100 1592       # held-out test set  -> 87.22 %
+./run_sim.sh 0 1099          # training set       -> 98.00 %
+./run_sim.sh                 # all 1593 images    -> 94.66 %
 ```
 
-Requires Vivado on `PATH` (or set `VIVADO_BIN`). Runtime is a few seconds; no
-FPGA device data is needed for simulation.
+Requires Vivado on `PATH` (or set `VIVADO_BIN`). Runtime is a few seconds per
+run; no FPGA device data is needed for simulation.

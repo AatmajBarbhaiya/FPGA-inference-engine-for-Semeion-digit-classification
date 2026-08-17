@@ -3,6 +3,10 @@
 #=============================================================================
 
 # ---- Vivado project / build tree (superseded by rtl/, tb/, sim/, fpga/) ----
+# NOTE: core.ignorecase is true on Windows, so this pattern matches BOTH the
+# old ASIC/ Vivado project directory and the lowercase asic/ Cadence scripts.
+# Both are intentionally excluded: the project is scoped to the FPGA flow, and
+# the Cadence scripts have not been run. Remove this line to include them.
 ASIC/
 *.cache/
 *.hw/
