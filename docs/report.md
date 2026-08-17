@@ -187,34 +187,52 @@ images. Reproduce with `cd sim && ./run_sim.sh`. Transcript:
 
 ### 6.1 Accuracy
 
-```
-Correct    : 1508 / 1593
-Accuracy   : 94.66 %
-```
+Test vectors are exported from the randomised ordering the network was
+trained on, so rows 0–1099 are exactly the training set and rows 1100–1592
+are exactly the 493 held-out images.
+
+| Split | Images | Correct | Accuracy |
+|---|---:|---:|---:|
+| **Held-out test** | 493 | 430 | **87.22 %** |
+| Training | 1100 | 1078 | 98.00 % |
+| Full dataset | 1593 | 1508 | 94.66 % |
+
+**The requirement is > 85 %, and the held-out test set gives 87.22 %.**
+
+The 98.00 % / 87.22 % gap between training and held-out data is the expected
+overfitting signature for a 20-neuron hidden layer trained for 50 epochs on
+1100 examples, and is itself evidence that the split is genuinely held out.
+The full-dataset figure of 94.66 % is reported only for completeness: it
+mixes training and test images and is therefore optimistic — it is not the
+number to quote.
+
+Per-class accuracy on the held-out test set:
 
 | Digit | Correct | Total | Accuracy |
 |---:|---:|---:|---:|
-| 0 | 159 | 161 | 98.76 % |
-| 1 | 156 | 162 | 96.30 % |
-| 2 | 149 | 159 | 93.71 % |
-| 3 | 148 | 159 | 93.08 % |
-| 4 | 153 | 161 | 95.03 % |
-| 5 | 153 | 159 | 96.23 % |
-| 6 | 159 | 161 | 98.76 % |
-| 7 | 143 | 158 | 90.51 % |
-| 8 | 141 | 155 | 90.97 % |
-| 9 | 147 | 158 | 93.04 % |
+| 0 | 40 | 42 | 95.24 % |
+| 1 | 53 | 57 | 92.98 % |
+| 2 | 42 | 48 | 87.50 % |
+| 3 | 41 | 47 | 87.23 % |
+| 4 | 44 | 51 | 86.27 % |
+| 5 | 49 | 53 | 92.45 % |
+| 6 | 50 | 52 | 96.15 % |
+| 7 | 35 | 45 | 77.78 % |
+| 8 | 33 | 47 | 70.21 % |
+| 9 | 43 | 51 | 84.31 % |
 
-Digits 7, 8 and 9 are the weakest, which matches the usual confusion
-structure for this dataset (7/9 and 3/8 share most of their stroke mass).
+Digits 8 and 7 are the weakest, which matches the usual confusion structure
+for this dataset — 3/8 and 7/9 share most of their stroke mass on a 16 × 16
+binary grid.
 
-> **Scope of this number.** 94.66 % is measured over the **entire 1593-image
-> dataset**, which mixes the 1100 training images with the 493 held-out test
-> images. It is **not** a clean held-out test accuracy. The vectors currently
-> in `data/` were exported from the digit-sorted `semeion.csv`, whereas the
-> network was trained on a randomised ordering, so the two splits do not line
-> up. `matlab/gen_hw_vectors.m` regenerates the vectors from the randomised
-> ordering and makes rows 1100–1592 the true 493-image test set.
+**On obtaining the split.** The vectors originally shipped in `data/` came
+from the digit-sorted `semeion.csv`, while training used the randomised
+ordering held in `semeion_data_randomized.mat`. The two do not correspond, so
+rows 1100–1592 of the old files were neither held out nor class-balanced
+(class counts 40,40,40,40,40,40,40,56,77,80 against the correct
+51,47,45,52,53,51,47,48,57,42). The vectors were regenerated directly from the
+randomised ordering, which aligns hardware rows 1100–1592 with the 493 images
+the network never saw during training.
 
 ### 6.2 Latency and throughput
 
@@ -325,11 +343,24 @@ tb/tb_inference.v          full-dataset testbench
 sim/run_sim.sh             reproducible simulation
 matlab/inference_fixed.m   bit-exact fixed-point model
 matlab/gen_hw_vectors.m    vector and weight regeneration
+tools/MatFile.ps1          MAT v5/v7 array reader
+tools/gen_hw_vectors.ps1   vector and weight regeneration
 fpga/scripts/              Vivado batch build and project creation
 fpga/constraints/          Basys 3 pin assignments
 results/rtl_sim.log        simulation transcript
 results/ooc_characterisation.log   place-and-route characterisation
 ```
+
+**Reproducibility note.** `trained_params.mat` does **not** hold the network
+whose weights are in `data/weights/`. The `.mat` was written at 16:35 and the
+weight files at 22:01 the same day, and `semeion_top.m` re-runs `training()`
+from a fresh random initialisation on every invocation, so the two are
+different training runs. Quantising `trained_params.mat` to s8.5 reproduces
+neither file (4660 of 5120 `w12` lines differ, with no saturation involved).
+The deployed weights are the ones in `data/weights/`; regenerating them from
+the `.mat` would produce a different, untested network. The train/test split
+is unaffected, because `training.m` always takes rows 1–1100 of the randomised
+ordering regardless of which run produced the weights.
 
 ## Appendix B — Reproducing section 6
 

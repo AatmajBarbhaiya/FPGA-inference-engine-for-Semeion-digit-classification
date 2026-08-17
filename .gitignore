@@ -116,3 +116,7 @@ docs/report.html
 !results/*.csv
 !results/*.png
 !fpga/bitstream/*.bit
+
+# vector regeneration scratch
+data/_backup_sorted/
+data/_regen_check/

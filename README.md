@@ -35,15 +35,25 @@ and the projected numbers with their derivations.
 
 RTL simulation, Vivado xsim 2024.1, all 1593 images of the Semeion dataset:
 
+Test vectors are exported from the randomised ordering the network was trained
+on, so rows 0–1099 are the training set and rows 1100–1592 are the 493
+held-out images.
+
+| Split | Images | Correct | Accuracy |
+|---|---:|---:|---:|
+| **Held-out test** | 493 | 430 | **87.22 %** |
+| Training | 1100 | 1078 | 98.00 % |
+| Full dataset | 1593 | 1508 | 94.66 % |
+
+**The requirement is > 85 %; the held-out test set gives 87.22 %.** The
+full-dataset figure mixes training and test images and is therefore
+optimistic — it is not the number to quote.
+
 ```
- Correct              : 1508 / 1593
- ACCURACY             : 94.66 %
  Latency  min/avg/max : 290 / 290 / 290 cycles
- Latency (avg)        : 2900.0 ns @ 10 ns period
- Throughput           : 344827.6 classifications/s
+ Throughput           : 344827.6 classifications/s @ 100 MHz
 ```
 
-Per-class accuracy ranges from 90.51 % (digit 7) to 98.76 % (digits 0 and 6).
 Latency is fully deterministic — min, mean and max are identical, because the
 engine has no data-dependent control flow.
 
