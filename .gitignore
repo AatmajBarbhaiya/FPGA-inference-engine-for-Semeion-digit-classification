@@ -1,0 +1,118 @@
+#=============================================================================
+# Build artefacts and tool scratch -- nothing here belongs in version control.
+#=============================================================================
+
+# ---- Vivado project / build tree (superseded by rtl/, tb/, sim/, fpga/) ----
+ASIC/
+*.cache/
+*.hw/
+*.ip_user_files/
+*.runs/
+*.sim/
+*.gen/
+*.srcs/
+.Xil/
+xsim.dir/
+*.jou
+*.str
+*.wdb
+*.pb
+*.wpc
+*.wdf
+*.dcp
+webtalk*.jou
+webtalk*.log
+usage_statistics_webtalk*
+vivado.log
+vivado_*.backup.log
+vivado_*.backup.jou
+vivado_pid*.str
+hs_err_pid*.log
+
+# ---- simulator scratch ----
+sim/run/
+fpga/run/
+fpga/run_ooc/
+asic/run/
+*.vcd
+*.sdb
+*.rlx
+*.dbg
+*.xdbg
+*.reloc
+*.rtti
+*.svtype
+xsimcrash.log
+xsimkernel.log
+xsimSettings.ini
+tb_run.v
+
+# ---- Cadence scratch ----
+INCA_libs/
+xcelium.d/
+*.history
+.simvision/
+genus.cmd*
+innovus.cmd*
+innovus.log*
+genus.log*
+*.rpt.old
+
+# ---- compiled objects / executables ----
+*.o
+*.obj
+*.exe
+*.dll
+*.so
+
+# ---- large binaries that are not project sources ----
+counter_database.tar*
+*.tar
+*.zip
+
+# ---- OS / editor ----
+Thumbs.db
+Desktop.ini
+.DS_Store
+*.swp
+*~
+.vscode/
+.idea/
+
+# ---- MATLAB ----
+*.asv
+*.m~
+slprj/
+
+#=============================================================================
+# Superseded originals.
+#
+# These files still exist on disk and are untouched; they are kept out of the
+# repository only because each is duplicated at its new location, and shipping
+# both copies makes the tree confusing to review.
+#
+#   semeion.csv                              -> data/semeion.csv
+#   SEMEION_BP.ipynb                         -> docs/SEMEION_BP_reference.ipynb
+#   Talentsprint_IISc_Digital__Project_Intro.pdf -> docs/Project_Brief.pdf
+#   Talentsprint_IISc_Digital_Project_MATLAB_Code/ -> matlab/ and data/
+#=============================================================================
+/semeion.csv
+/SEMEION_BP.ipynb
+/Talentsprint_IISc_Digital__Project_Intro.pdf
+/Talentsprint_IISc_Digital_Project_MATLAB_Code/
+/readme_to_run_python_code_using_colab.txt
+
+# Report PDF build intermediate. docs/report.md is the source and
+# docs/report.pdf is the deliverable; the HTML only exists to drive the
+# headless-Chrome print step, so it stays on disk but out of the repo.
+docs/report.html
+
+#=============================================================================
+# Deliberately KEPT (negated) -- these are results, not scratch
+#=============================================================================
+!fpga/reports/*.rpt
+!asic/reports/*.rpt
+!results/*.log
+!results/*.csv
+!results/*.png
+!fpga/bitstream/*.bit

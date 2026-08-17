@@ -1,0 +1,29 @@
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2024 Advanced Micro Devices, Inc. All Rights Reserved.
+---------------------------------------------------------------------------------------------------------------------------------------------
+| Tool Version : Vivado v.2024.1 (win64) Build 5076996 Wed May 22 18:37:14 MDT 2024
+| Date         : Mon Aug 17 22:00:12 2026
+| Host         : Lyapmaj running 64-bit major release  (build 9200)
+| Command      : report_utilization -hierarchical -file C:/IISc/Digital/Project/fpga/reports/core_impl_utilization_hier.rpt
+| Design       : inference
+| Device       : xc7z010iclg225-1L
+| Speed File   : -1L
+| Design State : Routed
+---------------------------------------------------------------------------------------------------------------------------------------------
+
+Utilization Design Information
+
+Table of Contents
+-----------------
+1. Utilization by Hierarchy
+
+1. Utilization by Hierarchy
+---------------------------
+
++-----------+--------+------------+------------+---------+------+------+--------+--------+------------+
+|  Instance | Module | Total LUTs | Logic LUTs | LUTRAMs | SRLs |  FFs | RAMB36 | RAMB18 | DSP Blocks |
++-----------+--------+------------+------------+---------+------+------+--------+--------+------------+
+| inference |  (top) |       1801 |       1801 |       0 |    0 | 1460 |      1 |     21 |         10 |
++-----------+--------+------------+------------+---------+------+------+--------+--------+------------+
+* Note: The sum of lower-level cells may be larger than their parent cells total, due to cross-hierarchy LUT combining
+
+

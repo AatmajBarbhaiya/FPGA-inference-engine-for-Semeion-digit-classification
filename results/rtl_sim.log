@@ -1,0 +1,50 @@
+
+****** xsim v2024.1 (64-bit)
+  **** SW Build 5076996 on Wed May 22 18:37:14 MDT 2024
+  **** IP Build 5075265 on Wed May 22 21:45:21 MDT 2024
+  **** SharedData Build 5076995 on Wed May 22 18:29:18 MDT 2024
+  **** Start of session at: Mon Aug 17 22:06:53 2026
+    ** Copyright 1986-2022 Xilinx, Inc. All Rights Reserved.
+    ** Copyright 2022-2024 Advanced Micro Devices, Inc. All Rights Reserved.
+
+source xsim.dir/snap_ok/xsim_script.tcl
+# xsim {snap_ok} -autoloadwcfg -runall
+Time resolution is 1 ps
+run -all
+========================================================
+ Semeion inference engine - full test-set run
+ Test rows            : 0 .. 1592
+ Clock period         : 10 ns (100.0 MHz)
+========================================================
+  img    0 : predicted 0  truth 0   OK   (290 cycles)
+  img    1 : predicted 0  truth 0   OK   (290 cycles)
+  img    2 : predicted 0  truth 0   OK   (290 cycles)
+  img    3 : predicted 0  truth 0   OK   (290 cycles)
+  img    4 : predicted 0  truth 0   OK   (290 cycles)
+  img    5 : predicted 0  truth 0   OK   (290 cycles)
+  img    6 : predicted 0  truth 0   OK   (290 cycles)
+  img    7 : predicted 0  truth 0   OK   (290 cycles)
+  img    8 : predicted 0  truth 0   OK   (290 cycles)
+  img    9 : predicted 0  truth 0   OK   (290 cycles)
+--------------------------------------------------------
+ Per-class accuracy
+   digit 0 : 159 / 161  =  98.76 %
+   digit 1 : 156 / 162  =  96.30 %
+   digit 2 : 149 / 159  =  93.71 %
+   digit 3 : 148 / 159  =  93.08 %
+   digit 4 : 153 / 161  =  95.03 %
+   digit 5 : 153 / 159  =  96.23 %
+   digit 6 : 159 / 161  =  98.76 %
+   digit 7 : 143 / 158  =  90.51 %
+   digit 8 : 141 / 155  =  90.97 %
+   digit 9 : 147 / 158  =  93.04 %
+--------------------------------------------------------
+ Correct              : 1508 / 1593
+ TEST ACCURACY        : 94.66 %
+ Latency  min/avg/max : 290 / 290 / 290 cycles
+ Latency (avg)        : 2900.0 ns @ 10 ns period
+ Throughput           : 344827.6 classifications/s
+========================================================
+$finish called at time : 4635695 ns : File "C:/IISc/Digital/Project/sim/run/tb_full.v" Line 188
+exit
+INFO: [Common 17-206] Exiting xsim at Mon Aug 17 22:06:56 2026...
